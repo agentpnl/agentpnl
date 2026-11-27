@@ -176,3 +176,112 @@ def configure(output):
 
 if __name__ == "__main__":
     cli()
+
+
+@cli.command()
+def demo():
+    """Run a demo with sample data — see AgentPnL in action with zero setup."""
+    import shutil
+    import tempfile
+
+    from agentpnl.config import load_config
+    from agentpnl.engine.contribution import build_agent_pnl
+    from agentpnl.engine.cost_calculator import allocate_overhead, calculate_run_costs, persist_costs
+    from agentpnl.engine.outcome_engine import calculate_outcomes, persist_outcomes
+    from agentpnl.models.database import Database
+    from agentpnl.reports.generator import generate_html_report
+
+    data_dir = Path(__file__).parent.parent / "examples"
+    csv_path = data_dir / "demo_data.csv"
+    config_path = data_dir / "demo_config.yaml"
+
+    if not csv_path.exists():
+        raise click.ClickException(
+            f"Demo data not found at {csv_path}. "
+            "Make sure you're running from the agentpnl repo root."
+        )
+
+    cfg = load_config(str(config_path))
+
+    # Use a temp database so we don't pollute the working directory
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
+        db_path = f.name
+
+    try:
+        with Database(db_path) as database:
+            # Ingest
+            from agentpnl.adapters.csv_import import CSVAdapter
+
+            click.echo("🤖 AgentPnL Demo — Acme SaaS Corp")
+            click.echo("=" * 50)
+            click.echo()
+
+            adapter = CSVAdapter(str(csv_path))
+            agents = adapter.fetch_agents()
+            for agent in agents:
+                database.insert_agent(
+                    agent_id=agent.agent_id,
+                    agent_name=agent.agent_name,
+                    agent_type=agent.agent_type,
+                    source_platform=agent.source_platform,
+                    first_seen=agent.first_seen,
+                    last_seen=agent.last_seen,
+                )
+            click.echo(f"  Agents loaded: {len(agents)}")
+
+            runs = adapter.fetch_runs()
+            for run in runs:
+                database.insert_run(
+                    run_id=run.run_id,
+                    agent_id=run.agent_id,
+                    started_at=run.started_at,
+                    ended_at=run.ended_at,
+                    status=run.status,
+                    prompt_tokens=run.prompt_tokens,
+                    completion_tokens=run.completion_tokens,
+                    total_tokens=run.total_tokens,
+                    model=run.model,
+                    latency_ms=run.latency_ms,
+                    error_type=run.error_type,
+                    source_trace_id=run.source_trace_id,
+                )
+            click.echo(f"  Runs ingested: {len(runs)}")
+
+            # Calculate
+            costs = calculate_run_costs(database, cfg)
+            costs = allocate_overhead(costs, cfg)
+            persist_costs(database, costs)
+
+            outcomes = calculate_outcomes(database, cfg)
+            persist_outcomes(database, outcomes)
+
+            portfolio = build_agent_pnl(database, cfg)
+
+            # Report
+            output = "agentpnl_demo_report.html"
+            generate_html_report(portfolio, output)
+
+            click.echo()
+            click.echo("  Agent P&L Summary")
+            click.echo("  " + "-" * 46)
+            for agent in sorted(portfolio.agents, key=lambda a: a.net_contribution, reverse=True):
+                status = "✅" if agent.is_profitable else "❌"
+                click.echo(
+                    f"  {status} {agent.agent_name:<25} "
+                    f"Net: ${agent.net_contribution:>8,.2f}  "
+                    f"ROI: {agent.roi:>6.1f}%"
+                )
+
+            click.echo()
+            click.echo(f"  {'=' * 46}")
+            click.echo(f"  Portfolio: {len(portfolio.agents)} agents, {portfolio.total_runs} runs")
+            click.echo(f"  Total Value:  ${portfolio.total_value:>10,.2f}")
+            click.echo(f"  Total Cost:   ${portfolio.total_cost:>10,.2f}")
+            click.echo(f"  Net:          ${portfolio.net_contribution:>10,.2f}")
+            click.echo(f"  ROI:          {portfolio.portfolio_roi:>10.1f}%")
+            click.echo()
+            click.echo(f"  📊 Report: {output}")
+            click.echo(f"     Open it in your browser to see the full P&L.")
+
+    finally:
+        Path(db_path).unlink(missing_ok=True)
