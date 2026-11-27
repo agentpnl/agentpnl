@@ -1,0 +1,52 @@
+# AgentPnL Financial Configuration
+# Documentation: https://github.com/agentpnl/agentpnl/blob/main/docs/financial-framework.md
+
+company: "Acme Corp"
+currency: "USD"
+reporting_period: "monthly"
+
+# Model pricing overrides (built-in pricing covers 20+ models)
+# Uncomment and adjust if your negotiated rates differ
+# model_pricing:
+#   gpt-4o:
+#     input_per_1m: 2.50
+#     output_per_1m: 10.00
+
+# How to value what each agent type produces
+outcome_rules:
+  # Customer support agent: valued by cost of human doing the same job
+  - agent_type: "customer-support"
+    method: "cost_replacement"
+    benchmark: 4200              # monthly cost of human equivalent
+    expected_monthly_runs: 200   # expected agent runs per month
+
+  # Code review agent: valued by developer time saved
+  - agent_type: "code-review"
+    method: "time_saving"
+    hourly_rate: 150             # developer hourly cost
+    avg_time_saved_minutes: 30   # time saved per review
+
+  # Invoice processing: fixed value per completion
+  - agent_type: "invoice-processing"
+    method: "per_unit"
+    value_per_completion: 3.50   # cost of manual processing
+
+  # Sales research: share of downstream revenue
+  - agent_type: "sales-research"
+    method: "revenue_attribution"
+    attribution_pct: 0.05        # 5% of deal value
+    avg_deal_value: 10000        # average deal size
+
+  # Default: cost tracking only (no revenue attribution)
+  - agent_type: "default"
+    method: "cost_only"
+
+# Fixed overhead allocation
+overhead:
+  monthly_platform_fees: 500     # Langfuse hosting, infra, etc.
+  allocation_method: "per_run"   # per_run | per_agent | proportional_cost
+
+# Error costing
+error_costs:
+  default_error_cost: 5.00       # wasted tokens + delay per failed run
+  escalation_cost: 25.00         # when failure triggers human intervention
