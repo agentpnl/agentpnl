@@ -1,0 +1,639 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AgentPnL — Management Accounting for the AI Workforce</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+/* AgentPnL — dark finance aesthetic, single theme */
+:root {
+  --bg: #0c0f14;
+  --surface: #151920;
+  --border: #1e2430;
+  --text: #e2e4e9;
+  --text-muted: #8891a0;
+  --accent: #4ade80;
+  --accent-dim: rgba(74, 222, 128, 0.12);
+  --negative: #f87171;
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 17px;
+  line-height: 1.65;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--accent); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+.container {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+
+/* ── NAV ── */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(12, 15, 20, 0.85);
+  backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+  padding: 16px 0;
+}
+nav .container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo {
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+.logo span { color: var(--accent); }
+nav a.cta-nav {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--accent);
+  padding: 8px 20px;
+  border-radius: 6px;
+  transition: opacity 0.2s;
+}
+nav a.cta-nav:hover { opacity: 0.85; text-decoration: none; }
+
+/* ── HERO ── */
+.hero {
+  padding: 100px 0 80px;
+  text-align: center;
+}
+.hero h1 {
+  font-family: var(--font-display);
+  font-size: clamp(36px, 5vw, 56px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  margin-bottom: 24px;
+  text-wrap: balance;
+}
+.hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+.hero .subhead {
+  font-size: 19px;
+  color: var(--text-muted);
+  max-width: 600px;
+  margin: 0 auto 40px;
+  line-height: 1.6;
+}
+.hero .cta-row {
+  display: flex;
+  gap: 16px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--bg);
+  background: var(--accent);
+  padding: 14px 32px;
+  border-radius: 8px;
+  transition: opacity 0.2s;
+}
+.btn-primary:hover { opacity: 0.85; text-decoration: none; }
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 14px 32px;
+  border-radius: 8px;
+  transition: border-color 0.2s;
+}
+.btn-secondary:hover { border-color: var(--accent); text-decoration: none; }
+
+/* ── STAT BAR ── */
+.stat-bar {
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  padding: 40px 0;
+  margin-bottom: 80px;
+}
+.stat-bar .container {
+  display: flex;
+  justify-content: center;
+  gap: 60px;
+  flex-wrap: wrap;
+  text-align: center;
+}
+.stat-item .number {
+  font-family: var(--font-display);
+  font-size: 48px;
+  color: var(--accent);
+  display: block;
+  line-height: 1.1;
+}
+.stat-item .label {
+  font-size: 14px;
+  color: var(--text-muted);
+  margin-top: 6px;
+  max-width: 200px;
+}
+.stat-source {
+  text-align: center;
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* ── SECTIONS ── */
+section {
+  padding: 80px 0;
+}
+section h2 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.5vw, 40px);
+  margin-bottom: 16px;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+section .section-lead {
+  font-size: 18px;
+  color: var(--text-muted);
+  max-width: 620px;
+  margin-bottom: 48px;
+  line-height: 1.6;
+}
+
+/* ── FEATURES GRID ── */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 24px;
+}
+.feature-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 32px 28px;
+}
+.feature-card .icon {
+  width: 44px;
+  height: 44px;
+  background: var(--accent-dim);
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+  font-size: 20px;
+}
+.feature-card h3 {
+  font-family: var(--font-body);
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.feature-card p {
+  font-size: 15px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* ── STEPS ── */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 32px;
+  counter-reset: step;
+}
+.step {
+  counter-increment: step;
+  position: relative;
+  padding-left: 0;
+}
+.step::before {
+  content: counter(step);
+  font-family: var(--font-display);
+  font-size: 56px;
+  color: var(--accent);
+  opacity: 0.25;
+  display: block;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+.step h3 {
+  font-weight: 600;
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+.step p {
+  font-size: 15px;
+  color: var(--text-muted);
+  line-height: 1.55;
+}
+
+/* ── AUDIENCE ── */
+.audience-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 20px;
+}
+.audience-card {
+  padding: 24px;
+  border-left: 3px solid var(--accent);
+  background: var(--surface);
+  border-radius: 0 8px 8px 0;
+}
+.audience-card h3 {
+  font-weight: 600;
+  font-size: 16px;
+  margin-bottom: 8px;
+}
+.audience-card p {
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* ── TIERS ── */
+.tiers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 24px;
+}
+.tier {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 36px 32px;
+}
+.tier.featured { border-color: var(--accent); }
+.tier .tier-label {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--accent);
+  margin-bottom: 8px;
+}
+.tier h3 {
+  font-family: var(--font-display);
+  font-size: 28px;
+  margin-bottom: 4px;
+}
+.tier .price {
+  font-size: 15px;
+  color: var(--text-muted);
+  margin-bottom: 24px;
+}
+.tier ul {
+  list-style: none;
+  padding: 0;
+}
+.tier ul li {
+  font-size: 15px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.tier ul li::before {
+  content: "✓";
+  color: var(--accent);
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ── CTA SECTION ── */
+.final-cta {
+  text-align: center;
+  padding: 80px 0 100px;
+}
+.final-cta h2 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3.5vw, 40px);
+  margin-bottom: 16px;
+}
+.final-cta p {
+  color: var(--text-muted);
+  margin-bottom: 32px;
+  font-size: 18px;
+}
+
+/* ── FOOTER ── */
+footer {
+  border-top: 1px solid var(--border);
+  padding: 40px 0;
+  text-align: center;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+footer .footer-links {
+  display: flex;
+  gap: 24px;
+  justify-content: center;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+footer .footer-links a {
+  color: var(--text-muted);
+  font-size: 14px;
+}
+footer .footer-links a:hover { color: var(--accent); }
+
+/* ── SAMPLE REPORT ── */
+.sample-report {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 32px;
+  margin-top: 48px;
+  overflow-x: auto;
+  font-variant-numeric: tabular-nums;
+}
+.sample-report h4 {
+  font-size: 14px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.report-table th {
+  text-align: left;
+  font-weight: 600;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.report-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.report-table tr:last-child td { border-bottom: none; }
+.report-table .positive { color: var(--accent); font-weight: 600; }
+.report-table .negative { color: var(--negative); font-weight: 600; }
+.report-table .agent-name { font-weight: 500; }
+
+@media (max-width: 600px) {
+  .stat-bar .container { gap: 32px; }
+  section { padding: 60px 0; }
+  .hero { padding: 60px 0 40px; }
+}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="container">
+    <div class="logo">Agent<span>PnL</span></div>
+    <a href="#waitlist" class="cta-nav">Join the waitlist</a>
+  </div>
+</nav>
+
+<section class="hero">
+  <div class="container">
+    <h1>Know which agents <em>make money.</em><br>Cut the ones that don't.</h1>
+    <p class="subhead">Financial reporting for your AI workforce — P&L statements, cost attribution, and contribution analysis for every autonomous agent in your stack.</p>
+    <div class="cta-row">
+      <a href="#tiers" class="btn-primary">Get the free analyzer →</a>
+      <a href="#how" class="btn-secondary">See how it works</a>
+    </div>
+  </div>
+</section>
+
+<div class="stat-bar">
+  <div class="container">
+    <div class="stat-item">
+      <span class="number">77%</span>
+      <div class="label">of CFOs hit unexpected costs from AI agent deployments</div>
+    </div>
+    <div class="stat-item">
+      <span class="number">6%</span>
+      <div class="label">consistently measure agent-level unit economics</div>
+    </div>
+    <div class="stat-item">
+      <span class="number">0</span>
+      <div class="label">tools built for finance teams, not engineers</div>
+    </div>
+  </div>
+  <p class="stat-source">Bain &amp; Company, November 2026 — survey of 150 CFOs</p>
+</div>
+
+<section id="problem">
+  <div class="container">
+    <h2>Your agents are working. Are they earning?</h2>
+    <p class="section-lead">Observability tools track tokens and latency. FinOps platforms track cloud spend. Neither tells you whether an agent earned more than it consumed — or whether last month's $4,200 research bill produced anything your team couldn't have done for less.</p>
+
+    <div class="sample-report">
+      <h4>Sample Agent P&L — November 2026</h4>
+      <table class="report-table">
+        <thead>
+          <tr>
+            <th>Agent</th>
+            <th>Revenue Attributed</th>
+            <th>Total Cost</th>
+            <th>Contribution</th>
+            <th>Margin</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="agent-name">CS-Agent-04 (Support)</td>
+            <td>$18,400</td>
+            <td>$2,180</td>
+            <td class="positive">+$16,220</td>
+            <td class="positive">88.2%</td>
+          </tr>
+          <tr>
+            <td class="agent-name">Invoice-Bot-02 (AP)</td>
+            <td>$6,200 saved</td>
+            <td>$890</td>
+            <td class="positive">+$5,310</td>
+            <td class="positive">85.6%</td>
+          </tr>
+          <tr>
+            <td class="agent-name">Research-Agent-11</td>
+            <td>$1,100</td>
+            <td>$3,420</td>
+            <td class="negative">−$2,320</td>
+            <td class="negative">−210.9%</td>
+          </tr>
+          <tr>
+            <td class="agent-name">Code-Review-07</td>
+            <td>$4,800 saved</td>
+            <td>$1,650</td>
+            <td class="positive">+$3,150</td>
+            <td class="positive">65.6%</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section id="solution">
+  <div class="container">
+    <h2>Financial statements for every agent</h2>
+    <p class="section-lead">The first agent economics tool built for finance teams. Not another dashboard for engineers.</p>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="icon">📊</div>
+        <h3>P&L per agent</h3>
+        <p>Revenue attributed, direct costs, indirect costs allocated, contribution margin calculated. One clean statement per agent, per period.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">🔍</div>
+        <h3>Cost attribution</h3>
+        <p>Not just "how much did we spend on AI" — which agent spent it, on what, and whether the outcome justified the expense.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">📈</div>
+        <h3>Contribution analysis</h3>
+        <p>Which agents are net contributors? Which are consumers? Where to invest more, and what to shut down — sorted by economic impact.</p>
+      </div>
+      <div class="feature-card">
+        <div class="icon">⚡</div>
+        <h3>Variance reporting</h3>
+        <p>Agent costs shift fast. AgentPnL flags material changes — cost spikes, completion drops, workflows that stopped being profitable.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="border-top: 1px solid var(--border);">
+  <div class="container">
+    <h2>Three steps. No new infrastructure.</h2>
+    <p class="section-lead">If you're already tracking agent runs, we can read the data.</p>
+    <div class="steps">
+      <div class="step">
+        <h3>Connect</h3>
+        <p>Point AgentPnL at your existing telemetry — Langfuse, Helicone, OpenTelemetry, or direct API logs. No new SDKs. No code changes.</p>
+      </div>
+      <div class="step">
+        <h3>Configure</h3>
+        <p>Define your financial framework: cost centers, revenue attribution rules, outcome definitions. Templates for common agent types get you started in minutes.</p>
+      </div>
+      <div class="step">
+        <h3>Report</h3>
+        <p>Receive agent-level financial statements — contribution margin, cost breakdown, trend analysis — in formats your finance team already works with.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="audience" style="border-top: 1px solid var(--border);">
+  <div class="container">
+    <h2>Built for the people who sign the checks</h2>
+    <p class="section-lead"></p>
+    <div class="audience-grid">
+      <div class="audience-card">
+        <h3>CFOs &amp; Controllers</h3>
+        <p>You're accountable for AI spend but have no visibility into agent-level economics. Get the same financial controls over your AI workforce that you have over your human one.</p>
+      </div>
+      <div class="audience-card">
+        <h3>VP Finance &amp; FP&A</h3>
+        <p>You need to forecast AI costs and justify continued investment. AgentPnL provides the unit economics data your models are missing.</p>
+      </div>
+      <div class="audience-card">
+        <h3>FinOps Teams</h3>
+        <p>You've optimized cloud spend. Now do the same for agent spend — with financial attribution, not just resource monitoring.</p>
+      </div>
+      <div class="audience-card">
+        <h3>Engineering Leaders</h3>
+        <p>You built the agents. Now prove their value to the CFO with numbers that speak their language, not yours.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="tiers" style="border-top: 1px solid var(--border);">
+  <div class="container">
+    <h2>Start free. Scale when you're ready.</h2>
+    <p class="section-lead">The AgentPnL analyzer is open source on GitHub. No sign-up. No trial. No credit card.</p>
+    <div class="tiers">
+      <div class="tier">
+        <div class="tier-label">Open Source</div>
+        <h3>Free</h3>
+        <p class="price">Self-hosted, forever</p>
+        <ul>
+          <li>Connect up to 3 agent data sources</li>
+          <li>P&L and cost breakdown per agent</li>
+          <li>PDF and CSV export</li>
+          <li>Your data stays on your infrastructure</li>
+          <li>MIT licensed</li>
+        </ul>
+      </div>
+      <div class="tier featured">
+        <div class="tier-label">Cloud — Coming Soon</div>
+        <h3>Pro</h3>
+        <p class="price">Join the waitlist for early access</p>
+        <ul>
+          <li>Unlimited agents and data sources</li>
+          <li>Historical trends and variance alerts</li>
+          <li>Team dashboards and scheduled reports</li>
+          <li>Industry benchmarks (anonymized)</li>
+          <li>API for financial system integration</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="final-cta" id="waitlist">
+  <div class="container">
+    <h2>Your AI workforce has a payroll.<br>Where's the P&L?</h2>
+    <p>Be the first to know when AgentPnL Cloud launches.</p>
+    <a href="mailto:hello@agentpnl.ai?subject=Waitlist" class="btn-primary">Join the waitlist →</a>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <div class="footer-links">
+      <a href="#">GitHub</a>
+      <a href="#">Documentation</a>
+      <a href="#">Blog</a>
+    </div>
+    <p>© 2026 AgentPnL. Management accounting for the autonomous workforce.</p>
+  </div>
+</footer>
+
+</body>
+</html>
