@@ -15,3 +15,5 @@ venv/
 .pytest_cache/
 *.html
 !agentpnl/reports/templates/*.html
+!examples/sample_report.html
+*.db

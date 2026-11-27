@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentPnL Report — Acme SaaS Corp</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --border: #2a2d3a;
+    --text: #e4e4e7;
+    --text-muted: #9ca3af;
+    --green: #22c55e;
+    --red: #ef4444;
+    --blue: #3b82f6;
+    --amber: #f59e0b;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+    background: var(--bg); color: var(--text);
+    line-height: 1.6; padding: 2rem;
+  }
+  .container { max-width: 1200px; margin: 0 auto; }
+  h1 { font-size: 1.75rem; font-weight: 600; margin-bottom: 0.25rem; }
+  h2 { font-size: 1.25rem; font-weight: 600; margin: 2rem 0 1rem; color: var(--text); }
+  .subtitle { color: var(--text-muted); font-size: 0.9rem; margin-bottom: 2rem; }
+  .logo { color: var(--blue); font-weight: 700; font-size: 0.85rem; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 1.5rem; }
+
+  /* KPI cards */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; margin-bottom: 2rem; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.25rem;
+  }
+  .kpi-label { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 0.5rem; }
+  .kpi-value { font-size: 1.5rem; font-weight: 700; }
+  .kpi-value.positive { color: var(--green); }
+  .kpi-value.negative { color: var(--red); }
+
+  /* Tables */
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+  th {
+    text-align: left; padding: 0.75rem 1rem;
+    background: var(--surface); color: var(--text-muted);
+    font-weight: 500; font-size: 0.75rem; text-transform: uppercase;
+    letter-spacing: 0.05em; border-bottom: 1px solid var(--border);
+  }
+  td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  .text-right { text-align: right; }
+  .positive { color: var(--green); }
+  .negative { color: var(--red); }
+  .tag {
+    display: inline-block; padding: 0.15rem 0.5rem; border-radius: 4px;
+    font-size: 0.7rem; font-weight: 500; text-transform: uppercase;
+  }
+  .tag-success { background: rgba(34,197,94,0.15); color: var(--green); }
+  .tag-warning { background: rgba(245,158,11,0.15); color: var(--amber); }
+  .tag-danger { background: rgba(239,68,68,0.15); color: var(--red); }
+
+  /* Sections */
+  .section {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 8px; padding: 1.5rem; margin-bottom: 1.5rem;
+  }
+  .section h2 { margin-top: 0; }
+
+  /* Alert box */
+  .alert {
+    background: rgba(239,68,68,0.1); border: 1px solid rgba(239,68,68,0.3);
+    border-radius: 8px; padding: 1rem 1.25rem; margin-bottom: 1rem;
+    font-size: 0.85rem;
+  }
+
+  /* Footer */
+  .footer { margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.75rem; }
+
+  @media print {
+    body { background: #fff; color: #111; padding: 1rem; }
+    .kpi, .section { border-color: #ddd; background: #fafafa; }
+    .kpi-value.positive, .positive { color: #16a34a; }
+    .kpi-value.negative, .negative { color: #dc2626; }
+    th { background: #f5f5f5; color: #666; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="logo">AgentPnL</div>
+  <h1>Agent P&amp;L Report</h1>
+  <p class="subtitle">Acme SaaS Corp · Monthly · Generated 2026-11-27 14:40:28</p>
+
+  <!-- Executive Summary KPIs -->
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-label">Total Agent Runs</div>
+      <div class="kpi-value">50</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total Value Generated</div>
+      <div class="kpi-value positive">$2,836.50</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Total Cost</div>
+      <div class="kpi-value">$525.47</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Net Contribution</div>
+      <div class="kpi-value positive">
+        $2,311.03
+      </div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Portfolio ROI</div>
+      <div class="kpi-value positive">
+        439.8%
+      </div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Agents (Profitable / Total)</div>
+      <div class="kpi-value">3 / 5</div>
+    </div>
+  </div>
+
+  <!-- Agent P&L Table -->
+  <div class="section">
+    <h2>Agent P&amp;L — Ranked by Net Contribution</h2>
+    <div style="overflow-x: auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Agent</th>
+          <th>Type</th>
+          <th class="text-right">Runs</th>
+          <th class="text-right">Error Rate</th>
+          <th class="text-right">Value</th>
+          <th class="text-right">Direct Cost</th>
+          <th class="text-right">Overhead</th>
+          <th class="text-right">Net Contribution</th>
+          <th class="text-right">Margin</th>
+          <th class="text-right">ROI</th>
+        </tr>
+      </thead>
+      <tbody>
+      
+        <tr>
+          <td><strong>sales-researcher</strong></td>
+          <td><span class="tag tag-success">sales-research</span></td>
+          <td class="text-right">5</td>
+          <td class="text-right negative">20.0%</td>
+          <td class="text-right positive">$2,000.00</td>
+          <td class="text-right">$0.15</td>
+          <td class="text-right">$50.00</td>
+          <td class="text-right positive">
+            $1,944.85
+          </td>
+          <td class="text-right positive">
+            97.2%
+          </td>
+          <td class="text-right positive">
+            3,526.2%
+          </td>
+        </tr>
+      
+        <tr>
+          <td><strong>code-review-agent</strong></td>
+          <td><span class="tag tag-success">code-review</span></td>
+          <td class="text-right">8</td>
+          <td class="text-right negative">12.5%</td>
+          <td class="text-right positive">$525.00</td>
+          <td class="text-right">$0.25</td>
+          <td class="text-right">$80.00</td>
+          <td class="text-right positive">
+            $439.75
+          </td>
+          <td class="text-right positive">
+            83.8%
+          </td>
+          <td class="text-right positive">
+            515.8%
+          </td>
+        </tr>
+      
+        <tr>
+          <td><strong>customer-support-bot</strong></td>
+          <td><span class="tag tag-success">customer-support</span></td>
+          <td class="text-right">15</td>
+          <td class="text-right negative">13.3%</td>
+          <td class="text-right positive">$273.00</td>
+          <td class="text-right">$0.07</td>
+          <td class="text-right">$150.00</td>
+          <td class="text-right positive">
+            $112.93
+          </td>
+          <td class="text-right positive">
+            41.4%
+          </td>
+          <td class="text-right positive">
+            70.6%
+          </td>
+        </tr>
+      
+        <tr>
+          <td><strong>invoice-processor</strong></td>
+          <td><span class="tag tag-success">invoice-processing</span></td>
+          <td class="text-right">12</td>
+          <td class="text-right ">8.3%</td>
+          <td class="text-right positive">$38.50</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$120.00</td>
+          <td class="text-right negative">
+            $-86.50
+          </td>
+          <td class="text-right negative">
+            -224.7%
+          </td>
+          <td class="text-right negative">
+            -69.2%
+          </td>
+        </tr>
+      
+        <tr>
+          <td><strong>data-monitor</strong></td>
+          <td><span class="tag tag-success">default</span></td>
+          <td class="text-right">10</td>
+          <td class="text-right ">0.0%</td>
+          <td class="text-right positive">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$100.00</td>
+          <td class="text-right negative">
+            $-100.00
+          </td>
+          <td class="text-right positive">
+            0.0%
+          </td>
+          <td class="text-right negative">
+            -100.0%
+          </td>
+        </tr>
+      
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- Cost Breakdown -->
+  <div class="section">
+    <h2>Cost Breakdown by Category</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Agent</th>
+          <th class="text-right">Inference</th>
+          <th class="text-right">API Calls</th>
+          <th class="text-right">Tool Usage</th>
+          <th class="text-right">Compute</th>
+          <th class="text-right">Overhead</th>
+          <th class="text-right">Error Costs</th>
+          <th class="text-right">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+      
+        <tr>
+          <td>customer-support-bot</td>
+          <td class="text-right">$0.07</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$150.00</td>
+          <td class="text-right">$10.00</td>
+          <td class="text-right"><strong>$160.07</strong></td>
+        </tr>
+      
+        <tr>
+          <td>invoice-processor</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$120.00</td>
+          <td class="text-right">$5.00</td>
+          <td class="text-right"><strong>$125.00</strong></td>
+        </tr>
+      
+        <tr>
+          <td>data-monitor</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$100.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right"><strong>$100.00</strong></td>
+        </tr>
+      
+        <tr>
+          <td>code-review-agent</td>
+          <td class="text-right">$0.25</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$80.00</td>
+          <td class="text-right">$5.00</td>
+          <td class="text-right"><strong>$85.25</strong></td>
+        </tr>
+      
+        <tr>
+          <td>sales-researcher</td>
+          <td class="text-right">$0.15</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$0.00</td>
+          <td class="text-right">$50.00</td>
+          <td class="text-right">$5.00</td>
+          <td class="text-right"><strong>$55.15</strong></td>
+        </tr>
+      
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Underperformers -->
+  
+  <div class="section">
+    <h2>⚠ Underperforming Agents</h2>
+    
+    <div class="alert">
+      <strong>invoice-processor</strong> (invoice-processing) —
+      Net contribution: <span class="negative">$-86.50</span>.
+      Cost: $125.00 across 12 runs
+      .
+      
+        Value ($38.50) does not justify cost. Review configuration or reduce usage.
+      
+    </div>
+    
+    <div class="alert">
+      <strong>data-monitor</strong> (default) —
+      Net contribution: <span class="negative">$-100.00</span>.
+      Cost: $100.00 across 10 runs
+      .
+      
+        No measurable value attributed. Consider decommissioning or redefining success metrics.
+      
+    </div>
+    
+  </div>
+  
+
+  <!-- Methodology -->
+  <div class="section">
+    <h2>Methodology Notes</h2>
+    <p style="font-size: 0.85rem; color: var(--text-muted);">
+      Costs are calculated from token usage × model pricing (user-configured or built-in rates).
+      Overhead is allocated using the <strong>monthly</strong> method.
+      Outcome values are attributed using configurable rules per agent type
+      (cost replacement, time saving, per-unit, or revenue attribution).
+      All figures are in USD.
+      This report is generated by <a href="https://agentpnl.ai" style="color: var(--blue);">AgentPnL</a>.
+    </p>
+  </div>
+
+  <div class="footer">
+    <p>Generated by AgentPnL v0.1.0 · 2026-11-27 14:40:28 · Acme SaaS Corp</p>
+  </div>
+</div>
+</body>
+</html>
