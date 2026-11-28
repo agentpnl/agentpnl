@@ -11,6 +11,8 @@ agentpnl ingest --source langfuse
 agentpnl report
 ```
 
+![AgentPnL Demo Report](docs/images/demo-report.png)
+
 ## The Problem
 
 You're running 15 AI agents. Your monthly inference bill is $4,200. Some agents save your team 40 hours a week. Others run 500 times and produce nothing measurable.
@@ -33,6 +35,15 @@ AgentPnL treats every AI agent like a business unit:
 | **ROI** | Return on investment per agent |
 
 The output is a single HTML report you can email to your CFO, print, or open in a browser.
+
+## Try It Now
+
+See a full report in 10 seconds with sample data:
+
+```bash
+pip install agentpnl
+agentpnl demo
+```
 
 ## Quick Start
 
