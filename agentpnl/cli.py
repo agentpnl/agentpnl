@@ -203,6 +203,7 @@ def mcp_serve(db):
     run_server(db_path=db)
 
 
+
 @cli.command()
 @click.option("--output", "-o", default="agentpnl_demo_report.html", help="Output report path")
 def demo(output):
