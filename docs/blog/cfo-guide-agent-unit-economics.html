@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The CFO's Guide to Agent Unit Economics — AgentPnL</title>
+<meta name="description" content="How to measure whether your AI agents are earning their keep. The four numbers every CFO should track for AI agent financial reporting.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0f14; --surface: #151920; --border: #1e2430;
+  --text: #e2e4e9; --text-muted: #8891a0;
+  --accent: #4ade80; --accent-dim: rgba(74,222,128,0.12);
+  --negative: #f87171;
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:var(--font-body); font-size:17px; line-height:1.75; -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+.container { max-width:720px; margin:0 auto; padding:0 24px; }
+nav { position:sticky; top:0; z-index:100; background:rgba(12,15,20,0.85); backdrop-filter:blur(16px); border-bottom:1px solid var(--border); padding:16px 0; }
+nav .wrap { max-width:860px; margin:0 auto; padding:0 24px; display:flex; align-items:center; justify-content:space-between; }
+.logo { font-weight:700; font-size:20px; letter-spacing:-0.02em; color:var(--text); } .logo span { color:var(--accent); }
+nav a.cta-nav { font-size:14px; font-weight:600; color:var(--bg); background:var(--accent); padding:8px 20px; border-radius:6px; }
+
+/* Article */
+article { padding:80px 0 60px; }
+article h1 { font-family:var(--font-display); font-size:clamp(28px,4.5vw,44px); line-height:1.2; margin-bottom:16px; letter-spacing:-0.02em; }
+article .meta { color:var(--text-muted); font-size:15px; margin-bottom:48px; padding-bottom:24px; border-bottom:1px solid var(--border); }
+article h2 { font-family:var(--font-display); font-size:26px; margin:48px 0 16px; letter-spacing:-0.01em; }
+article h3 { font-size:20px; font-weight:600; margin:32px 0 12px; }
+article p { margin-bottom:20px; color:var(--text); }
+article strong { color:#fff; }
+article blockquote { border-left:3px solid var(--accent); padding:16px 24px; margin:24px 0; background:var(--accent-dim); border-radius:0 8px 8px 0; font-size:16px; color:var(--text-muted); }
+article code { background:var(--surface); padding:2px 6px; border-radius:4px; font-size:15px; color:var(--accent); }
+
+/* Stat callouts */
+.stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:16px; margin:32px 0; }
+.stat { background:var(--surface); border:1px solid var(--border); border-radius:8px; padding:20px; text-align:center; }
+.stat-num { font-size:32px; font-weight:700; color:var(--accent); }
+.stat-label { font-size:13px; color:var(--text-muted); margin-top:4px; }
+
+/* Table */
+table { width:100%; border-collapse:collapse; margin:24px 0; font-size:15px; }
+th { text-align:left; padding:10px 12px; background:var(--surface); color:var(--text-muted); font-weight:500; font-size:13px; text-transform:uppercase; letter-spacing:0.05em; border-bottom:1px solid var(--border); }
+td { padding:10px 12px; border-bottom:1px solid var(--border); }
+.text-right { text-align:right; }
+.positive { color:var(--accent); }
+.negative { color:var(--negative); }
+
+/* CTA box */
+.cta-box { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:32px; margin:48px 0; text-align:center; }
+.cta-box h3 { margin-top:0; font-family:var(--font-display); }
+.cta-box .btn { display:inline-block; margin-top:16px; padding:12px 28px; background:var(--accent); color:var(--bg); font-weight:600; border-radius:6px; font-size:16px; }
+.cta-box .btn:hover { opacity:0.85; text-decoration:none; }
+
+.footer { margin-top:60px; padding:32px 0; border-top:1px solid var(--border); text-align:center; color:var(--text-muted); font-size:14px; }
+</style>
+</head>
+<body>
+<nav><div class="wrap"><a href="/" class="logo">Agent<span>PnL</span></a><a href="https://github.com/agentpnl/agentpnl" class="cta-nav">Get the free analyzer →</a></div></nav>
+
+<article>
+<div class="container">
+  <h1>The CFO's Guide to Agent Unit Economics</h1>
+  <div class="meta">November 2026 · 8 min read · By the AgentPnL team</div>
+
+  <p><strong>How to measure whether your AI agents are earning their keep — and what to do when they're not.</strong></p>
+
+  <h2>The blind spot</h2>
+
+  <p>Companies are deploying AI agents at unprecedented speed — handling support tickets, processing invoices, writing code, managing workflows. The inference bills arrive monthly. The cloud costs climb quarterly.</p>
+
+  <p>But ask a simple question — <em>which agents are actually generating a return?</em> — and most finance teams have nothing.</p>
+
+  <div class="stat-row">
+    <div class="stat"><div class="stat-num">77%</div><div class="stat-label">of CFOs hit unexpected AI agent costs</div></div>
+    <div class="stat"><div class="stat-num">6%</div><div class="stat-label">consistently measure agent unit economics</div></div>
+    <div class="stat"><div class="stat-num">75%</div><div class="stat-label">of measurers report returns meeting expectations</div></div>
+  </div>
+
+  <p><em>Source: Bain &amp; Company, November 2026 survey of 150 CFOs</em></p>
+
+  <h2>Why observability tools don't solve this</h2>
+
+  <p>Engineering teams have sophisticated tools for monitoring AI agents. Langfuse, Helicone, Datadog, and others track every token, every API call, every millisecond of latency. These are essential for reliability and debugging.</p>
+
+  <p>But they answer the wrong question. They answer <em>"how much did we spend?"</em> when the CFO is asking <em>"was it worth it?"</em></p>
+
+  <p>A trace showing 2.4 million tokens consumed at $38.40 tells you the cost. It doesn't tell you whether the customer support agent that consumed those tokens resolved $18,000 worth of tickets that would have required a human — or whether it generated $0 in measurable value.</p>
+
+  <p>The difference between those two outcomes is the difference between an 88% contribution margin and a pure loss. But it's invisible to every observability dashboard.</p>
+
+  <h2>The four numbers that matter</h2>
+
+  <p>Agent unit economics comes down to four calculations per agent, per period.</p>
+
+  <h3>1. Gross Value Generated</h3>
+
+  <p>What did this agent produce that you can measure? There are four attribution methods:</p>
+
+  <p><strong>Cost replacement</strong> — the agent does work a human used to do. Value = the fully-loaded cost of the human labor displaced. A support agent handling 500 tickets/month that previously required a $4,200/month team member generates $4,200/month in value, regardless of its own cost.</p>
+
+  <p><strong>Time saving</strong> — the agent accelerates human work. A code review agent that saves developers 30 minutes per review at $150/hour generates $75 per review.</p>
+
+  <p><strong>Per-unit value</strong> — each successful completion has a known value. An invoice processing agent saves $3.50 per invoice vs. manual processing.</p>
+
+  <p><strong>Revenue attribution</strong> — the agent contributes to revenue generation. A sales research agent touches deals worth $2M/quarter. If you attribute 5% of that pipeline, the agent generates $100K/quarter.</p>
+
+  <p>The key: these rules are <strong>configurable and transparent</strong>. The CFO defines them. The numbers are auditable. No black boxes.</p>
+
+  <h3>2. Fully-Loaded Cost</h3>
+
+  <p>Not just inference tokens. The real cost includes inference cost, external API calls, tool usage, compute, allocated overhead (platform fees, monitoring tools), and error costs (wasted tokens on failed runs, human escalation when failures require intervention).</p>
+
+  <h3>3. Contribution Margin</h3>
+
+  <p>Gross value minus fully-loaded cost, as a percentage.</p>
+
+  <table>
+    <thead><tr><th>Agent</th><th class="text-right">Value</th><th class="text-right">Cost</th><th class="text-right">Contribution</th><th class="text-right">Margin</th></tr></thead>
+    <tbody>
+      <tr><td>CS-Agent-04 (Support)</td><td class="text-right positive">$18,400</td><td class="text-right">$2,180</td><td class="text-right positive">+$16,220</td><td class="text-right positive">88.2%</td></tr>
+      <tr><td>Invoice-Bot-02 (AP)</td><td class="text-right positive">$6,200</td><td class="text-right">$890</td><td class="text-right positive">+$5,310</td><td class="text-right positive">85.6%</td></tr>
+      <tr><td>Code-Review-07</td><td class="text-right positive">$4,800</td><td class="text-right">$1,650</td><td class="text-right positive">+$3,150</td><td class="text-right positive">65.6%</td></tr>
+      <tr><td>Research-Agent-11</td><td class="text-right positive">$1,100</td><td class="text-right">$3,420</td><td class="text-right negative">-$2,320</td><td class="text-right negative">-210.9%</td></tr>
+    </tbody>
+  </table>
+
+  <p>Both data points are equally valuable. Knowing which agents are profitable tells you where to invest. Knowing which are unprofitable tells you where to cut — or where to look harder for the value.</p>
+
+  <h3>4. Trend</h3>
+
+  <p>A single snapshot is useful. A trend is actionable. Agent economics shift fast: model pricing drops, agent architectures change, workloads shift, error rates fluctuate. Monthly tracking reveals when an agent's economics are deteriorating before the quarterly bill surprises you.</p>
+
+  <h2>The honest part: attribution is hard</h2>
+
+  <p>The cost side of agent economics is straightforward — APIs charge per token, the math is simple. The value side is genuinely hard.</p>
+
+  <p>There's no perfect answer. What there is: a configurable framework that makes the assumptions explicit, documents the methodology, and lets you improve the measurement over time.</p>
+
+  <blockquote>Start with the simplest defensible attribution method for each agent. Refine as you learn. The companies in Bain's survey that measure unit economics — even imperfectly — report 75% satisfaction with AI returns. Imperfect measurement beats no measurement.</blockquote>
+
+  <h2>Getting started</h2>
+
+  <p><strong>1. Catalog your agents.</strong> List every AI agent in production, what it does, and which team owns it.</p>
+  <p><strong>2. Tag the costs.</strong> Make sure every agent's inference costs are attributable. If you're using Langfuse or Helicone, this is already tracked.</p>
+  <p><strong>3. Define the value rules.</strong> For each agent type, pick the attribution method that makes sense. Start simple.</p>
+  <p><strong>4. Run the numbers.</strong> Monthly. Per agent. With the full cost stack.</p>
+  <p><strong>5. Report to leadership.</strong> The same way you report departmental P&amp;L. Same cadence, same format, same expectations.</p>
+
+  <div class="cta-box">
+    <h3>Every AI agent deserves a P&amp;L.</h3>
+    <p style="color:var(--text-muted);">AgentPnL is an open-source tool that automates steps 2–5. Connect your telemetry, define your financial rules, generate your first agent P&amp;L report.</p>
+    <p style="color:var(--text-muted); font-size:14px;">No sign-up. No trial period. No credit card. MIT license.</p>
+    <a href="https://github.com/agentpnl/agentpnl" class="btn">Get AgentPnL on GitHub →</a>
+  </div>
+
+</div>
+</article>
+
+<div class="footer"><div class="container">© 2026 AgentPnL · Management accounting for the autonomous workforce · <a href="/">Home</a> · <a href="/blog/">Blog</a> · <a href="https://github.com/agentpnl/agentpnl">GitHub</a></div></div>
+</body>
+</html>

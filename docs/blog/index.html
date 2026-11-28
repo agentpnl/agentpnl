@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blog — AgentPnL</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=DM+Serif+Display&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0c0f14; --surface: #151920; --border: #1e2430;
+  --text: #e2e4e9; --text-muted: #8891a0;
+  --accent: #4ade80; --accent-dim: rgba(74,222,128,0.12);
+  --font-display: 'DM Serif Display', Georgia, serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  color-scheme: dark;
+}
+* { margin:0; padding:0; box-sizing:border-box; }
+body { background:var(--bg); color:var(--text); font-family:var(--font-body); font-size:17px; line-height:1.65; -webkit-font-smoothing:antialiased; }
+a { color:var(--accent); text-decoration:none; } a:hover { text-decoration:underline; }
+.container { max-width:860px; margin:0 auto; padding:0 24px; }
+nav { position:sticky; top:0; z-index:100; background:rgba(12,15,20,0.85); backdrop-filter:blur(16px); border-bottom:1px solid var(--border); padding:16px 0; }
+nav .container { display:flex; align-items:center; justify-content:space-between; }
+.logo { font-weight:700; font-size:20px; letter-spacing:-0.02em; color:var(--text); } .logo span { color:var(--accent); }
+nav a.cta-nav { font-size:14px; font-weight:600; color:var(--bg); background:var(--accent); padding:8px 20px; border-radius:6px; }
+.page-header { padding:80px 0 40px; }
+.page-header h1 { font-family:var(--font-display); font-size:clamp(28px,4vw,42px); line-height:1.2; margin-bottom:16px; }
+.page-header p { color:var(--text-muted); font-size:18px; }
+.post-card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:32px; margin-bottom:24px; transition:border-color 0.2s; }
+.post-card:hover { border-color:var(--accent); }
+.post-card h2 { font-family:var(--font-display); font-size:24px; margin-bottom:8px; }
+.post-card h2 a { color:var(--text); } .post-card h2 a:hover { color:var(--accent); text-decoration:none; }
+.post-meta { font-size:14px; color:var(--text-muted); margin-bottom:12px; }
+.post-excerpt { color:var(--text-muted); font-size:16px; }
+.footer { margin-top:80px; padding:32px 0; border-top:1px solid var(--border); text-align:center; color:var(--text-muted); font-size:14px; }
+</style>
+</head>
+<body>
+<nav><div class="container"><a href="/" class="logo">Agent<span>PnL</span></a><a href="https://github.com/agentpnl/agentpnl" class="cta-nav">Get the free analyzer →</a></div></nav>
+
+<div class="container">
+  <div class="page-header">
+    <h1>Blog</h1>
+    <p>Agent economics, financial frameworks, and the business of autonomous AI.</p>
+  </div>
+
+  <div class="post-card">
+    <h2><a href="cfo-guide-agent-unit-economics.html">The CFO's Guide to Agent Unit Economics</a></h2>
+    <div class="post-meta">November 2026 · 8 min read</div>
+    <p class="post-excerpt">How to measure whether your AI agents are earning their keep — and what to do when they're not. The four numbers every CFO should track, the attribution methods that work, and why imperfect measurement beats no measurement.</p>
+  </div>
+</div>
+
+<div class="footer"><div class="container">© 2026 AgentPnL · Management accounting for the autonomous workforce · <a href="/">Home</a> · <a href="https://github.com/agentpnl/agentpnl">GitHub</a></div></div>
+</body>
+</html>
