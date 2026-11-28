@@ -184,6 +184,25 @@ def configure(output):
         click.echo(f"✓ Minimal config written to {output}")
 
 
+@cli.group()
+def mcp():
+    """MCP server for exposing AgentPnL data to AI assistants."""
+    pass
+
+
+@mcp.command("serve")
+@click.option("--db", default="agentpnl.db", help="Path to SQLite database")
+def mcp_serve(db):
+    """Start the AgentPnL MCP server (stdio transport)."""
+    try:
+        from agentpnl.mcp_server import run_server
+    except ImportError:
+        raise click.ClickException(
+            "MCP dependencies not installed. Run: pip install 'agentpnl[mcp]'"
+        )
+    run_server(db_path=db)
+
+
 @cli.command()
 @click.option("--output", "-o", default="agentpnl_demo_report.html", help="Output report path")
 def demo(output):
