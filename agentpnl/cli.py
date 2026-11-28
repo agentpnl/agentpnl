@@ -22,13 +22,15 @@ def cli():
 @cli.command()
 @click.option("--config", "-c", default="agentpnl.yaml", help="Path to config file")
 @click.option("--db", default="agentpnl.db", help="Path to SQLite database")
-@click.option("--source", "-s", required=True, type=click.Choice(["langfuse", "csv"]),
+@click.option("--source", "-s", required=True, type=click.Choice(["langfuse", "helicone", "csv"]),
               help="Data source to ingest from")
 @click.option("--file", "-f", "file_path", help="Path to CSV/JSON file (for csv source)")
 @click.option("--langfuse-public-key", envvar="LANGFUSE_PUBLIC_KEY", help="Langfuse public key")
 @click.option("--langfuse-secret-key", envvar="LANGFUSE_SECRET_KEY", help="Langfuse secret key")
 @click.option("--langfuse-host", default="https://cloud.langfuse.com", help="Langfuse host URL")
-def ingest(config, db, source, file_path, langfuse_public_key, langfuse_secret_key, langfuse_host):
+@click.option("--helicone-api-key", envvar="HELICONE_API_KEY", help="Helicone API key")
+def ingest(config, db, source, file_path, langfuse_public_key, langfuse_secret_key,
+           langfuse_host, helicone_api_key):
     """Ingest agent run data from a source into the local database."""
     from agentpnl.config import load_config
     from agentpnl.models.database import Database
@@ -44,6 +46,14 @@ def ingest(config, db, source, file_path, langfuse_public_key, langfuse_secret_k
                 )
             from agentpnl.adapters.langfuse import LangfuseAdapter
             adapter = LangfuseAdapter(langfuse_public_key, langfuse_secret_key, langfuse_host)
+
+        elif source == "helicone":
+            if not helicone_api_key:
+                raise click.ClickException(
+                    "Helicone requires --helicone-api-key (or set HELICONE_API_KEY env var)"
+                )
+            from agentpnl.adapters.helicone import HeliconeAdapter
+            adapter = HeliconeAdapter(helicone_api_key)
 
         elif source == "csv":
             if not file_path:
@@ -174,114 +184,183 @@ def configure(output):
         click.echo(f"✓ Minimal config written to {output}")
 
 
-if __name__ == "__main__":
-    cli()
-
-
 @cli.command()
-def demo():
-    """Run a demo with sample data — see AgentPnL in action with zero setup."""
-    import shutil
+@click.option("--output", "-o", default="agentpnl_demo_report.html", help="Output report path")
+def demo(output):
+    """Run AgentPnL with sample data — see a P&L report in 10 seconds."""
+    import random
     import tempfile
+    import uuid
+    from datetime import datetime, timedelta
 
-    from agentpnl.config import load_config
+    from agentpnl.config import (
+        AgentPnLConfig,
+        ErrorCostConfig,
+        OutcomeRule,
+        OverheadConfig,
+    )
     from agentpnl.engine.contribution import build_agent_pnl
     from agentpnl.engine.cost_calculator import allocate_overhead, calculate_run_costs, persist_costs
     from agentpnl.engine.outcome_engine import calculate_outcomes, persist_outcomes
     from agentpnl.models.database import Database
     from agentpnl.reports.generator import generate_html_report
 
-    data_dir = Path(__file__).parent.parent / "examples"
-    csv_path = data_dir / "demo_data.csv"
-    config_path = data_dir / "demo_config.yaml"
+    click.echo("🏗️  Generating sample agent fleet...\n")
 
-    if not csv_path.exists():
-        raise click.ClickException(
-            f"Demo data not found at {csv_path}. "
-            "Make sure you're running from the agentpnl repo root."
-        )
+    # Sample agents representing a realistic enterprise deployment
+    sample_agents = [
+        ("cs-agent-04", "CS-Agent-04", "customer-support", "support"),
+        ("invoice-bot-02", "Invoice-Bot-02", "invoice-processing", "finance"),
+        ("code-review-07", "Code-Review-07", "code-review", "engineering"),
+        ("research-agent-11", "Research-Agent-11", "research", "strategy"),
+        ("data-entry-03", "Data-Entry-03", "data-entry", "operations"),
+        ("onboarding-assist", "Onboarding-Assist", "customer-support", "support"),
+        ("doc-summarizer", "Doc-Summarizer", "research", "legal"),
+    ]
 
-    cfg = load_config(str(config_path))
+    models = [
+        "gpt-4o", "claude-sonnet-4", "gpt-4o-mini", "claude-haiku-3.5",
+        "gpt-4o", "claude-sonnet-4", "gpt-4o-mini",
+    ]
 
-    # Use a temp database so we don't pollute the working directory
-    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as f:
-        db_path = f.name
+    config = AgentPnLConfig(
+        company="Acme Corp",
+        currency="USD",
+        reporting_period="monthly",
+        outcome_rules=[
+            OutcomeRule(
+                agent_type="customer-support",
+                method="cost_replacement",
+                params={"benchmark": 4200, "expected_monthly_runs": 500},
+            ),
+            OutcomeRule(
+                agent_type="code-review",
+                method="time_saving",
+                params={"hourly_rate": 150, "avg_time_saved_minutes": 30},
+            ),
+            OutcomeRule(
+                agent_type="invoice-processing",
+                method="per_unit",
+                params={"value_per_completion": 3.50},
+            ),
+            OutcomeRule(
+                agent_type="research",
+                method="cost_replacement",
+                params={"benchmark": 2500, "expected_monthly_runs": 100},
+            ),
+            OutcomeRule(
+                agent_type="data-entry",
+                method="per_unit",
+                params={"value_per_completion": 1.25},
+            ),
+            OutcomeRule(
+                agent_type="default",
+                method="cost_only",
+                params={},
+            ),
+        ],
+        overhead=OverheadConfig(monthly_platform_fees=350, allocation_method="per_run"),
+        error_costs=ErrorCostConfig(default_error_cost=5.0, escalation_cost=25.0),
+    )
 
-    try:
-        with Database(db_path) as database:
-            # Ingest
-            from agentpnl.adapters.csv_import import CSVAdapter
+    # Use a temp database
+    with tempfile.NamedTemporaryFile(suffix=".db", delete=False) as tmp:
+        db_path = tmp.name
 
-            click.echo("🤖 AgentPnL Demo — Acme SaaS Corp")
-            click.echo("=" * 50)
-            click.echo()
+    with Database(db_path) as db:
+        now = datetime.now()
+        random.seed(42)  # Reproducible results
 
-            adapter = CSVAdapter(str(csv_path))
-            agents = adapter.fetch_agents()
-            for agent in agents:
-                database.insert_agent(
-                    agent_id=agent.agent_id,
-                    agent_name=agent.agent_name,
-                    agent_type=agent.agent_type,
-                    source_platform=agent.source_platform,
-                    first_seen=agent.first_seen,
-                    last_seen=agent.last_seen,
+        total_runs = 0
+        for i, (agent_id, name, agent_type, cost_center) in enumerate(sample_agents):
+            first_seen = now - timedelta(days=random.randint(30, 90))
+            db.insert_agent(
+                agent_id=agent_id,
+                agent_name=name,
+                agent_type=agent_type,
+                cost_center=cost_center,
+                source_platform="demo",
+                first_seen=first_seen.isoformat(),
+                last_seen=now.isoformat(),
+            )
+
+            # Generate realistic run counts per agent type
+            run_counts = {
+                "customer-support": random.randint(400, 600),
+                "invoice-processing": random.randint(150, 300),
+                "code-review": random.randint(50, 100),
+                "research": random.randint(30, 70),
+                "data-entry": random.randint(200, 400),
+            }
+            num_runs = run_counts.get(agent_type, random.randint(50, 150))
+
+            for _ in range(num_runs):
+                started = now - timedelta(
+                    days=random.randint(0, 29),
+                    hours=random.randint(0, 23),
+                    minutes=random.randint(0, 59),
                 )
-            click.echo(f"  Agents loaded: {len(agents)}")
+                # 5-15% error rate depending on agent type
+                error_rate = {"customer-support": 0.08, "code-review": 0.05,
+                              "invoice-processing": 0.06, "research": 0.12,
+                              "data-entry": 0.04}.get(agent_type, 0.10)
+                is_error = random.random() < error_rate
 
-            runs = adapter.fetch_runs()
-            for run in runs:
-                database.insert_run(
-                    run_id=run.run_id,
-                    agent_id=run.agent_id,
-                    started_at=run.started_at,
-                    ended_at=run.ended_at,
-                    status=run.status,
-                    prompt_tokens=run.prompt_tokens,
-                    completion_tokens=run.completion_tokens,
-                    total_tokens=run.total_tokens,
-                    model=run.model,
-                    latency_ms=run.latency_ms,
-                    error_type=run.error_type,
-                    source_trace_id=run.source_trace_id,
+                model = models[i % len(models)]
+                prompt_tokens = random.randint(500, 8000)
+                completion_tokens = random.randint(200, 4000)
+
+                db.insert_run(
+                    run_id=str(uuid.uuid4()),
+                    agent_id=agent_id,
+                    started_at=started.isoformat(),
+                    ended_at=(started + timedelta(seconds=random.randint(2, 120))).isoformat(),
+                    status="error" if is_error else "success",
+                    prompt_tokens=prompt_tokens,
+                    completion_tokens=completion_tokens,
+                    total_tokens=prompt_tokens + completion_tokens,
+                    model=model,
+                    latency_ms=random.randint(500, 15000),
+                    error_type="tool_call_failed" if is_error else None,
+                    source_trace_id=f"demo-{uuid.uuid4().hex[:8]}",
                 )
-            click.echo(f"  Runs ingested: {len(runs)}")
+                total_runs += 1
 
-            # Calculate
-            costs = calculate_run_costs(database, cfg)
-            costs = allocate_overhead(costs, cfg)
-            persist_costs(database, costs)
+        click.echo(f"  {len(sample_agents)} agents, {total_runs} runs generated")
 
-            outcomes = calculate_outcomes(database, cfg)
-            persist_outcomes(database, outcomes)
+        # Run the full financial pipeline
+        click.echo("\n📊 Running financial analysis...")
 
-            portfolio = build_agent_pnl(database, cfg)
+        costs = calculate_run_costs(db, config)
+        costs = allocate_overhead(costs, config)
+        persist_costs(db, costs)
+        click.echo(f"  ✓ Cost calculation ({len(costs)} runs)")
 
-            # Report
-            output = "agentpnl_demo_report.html"
-            generate_html_report(portfolio, output)
+        outcomes = calculate_outcomes(db, config)
+        persist_outcomes(db, outcomes)
+        click.echo(f"  ✓ Outcome attribution ({len(outcomes)} runs)")
 
-            click.echo()
-            click.echo("  Agent P&L Summary")
-            click.echo("  " + "-" * 46)
-            for agent in sorted(portfolio.agents, key=lambda a: a.net_contribution, reverse=True):
-                status = "✅" if agent.is_profitable else "❌"
-                click.echo(
-                    f"  {status} {agent.agent_name:<25} "
-                    f"Net: ${agent.net_contribution:>8,.2f}  "
-                    f"ROI: {agent.roi:>6.1f}%"
-                )
+        portfolio = build_agent_pnl(db, config)
+        click.echo(f"  ✓ P&L assembly ({len(portfolio.agents)} agents)")
 
-            click.echo()
-            click.echo(f"  {'=' * 46}")
-            click.echo(f"  Portfolio: {len(portfolio.agents)} agents, {portfolio.total_runs} runs")
-            click.echo(f"  Total Value:  ${portfolio.total_value:>10,.2f}")
-            click.echo(f"  Total Cost:   ${portfolio.total_cost:>10,.2f}")
-            click.echo(f"  Net:          ${portfolio.net_contribution:>10,.2f}")
-            click.echo(f"  ROI:          {portfolio.portfolio_roi:>10.1f}%")
-            click.echo()
-            click.echo(f"  📊 Report: {output}")
-            click.echo(f"     Open it in your browser to see the full P&L.")
+        path = generate_html_report(portfolio, output)
 
-    finally:
-        Path(db_path).unlink(missing_ok=True)
+        click.echo(f"\n{'='*55}")
+        click.echo(f"  📋 Report: {path}")
+        click.echo(f"  🏢 Company: {portfolio.company}")
+        click.echo(f"  🤖 Agents:  {len(portfolio.agents)}")
+        click.echo(f"  📈 Value:   ${portfolio.total_value:,.2f}")
+        click.echo(f"  📉 Cost:    ${portfolio.total_cost:,.2f}")
+        click.echo(f"  💰 Net:     ${portfolio.net_contribution:,.2f}")
+        click.echo(f"  📊 ROI:     {portfolio.portfolio_roi:.1f}%")
+        click.echo(f"  ✅ Profitable: {portfolio.profitable_agents}")
+        click.echo(f"  ❌ Unprofitable: {portfolio.unprofitable_agents}")
+        click.echo(f"{'='*55}")
+        click.echo(f"\n  Open {path} in your browser to view the full report.")
+
+    # Clean up temp db
+    Path(db_path).unlink(missing_ok=True)
+
+
+if __name__ == "__main__":
+    cli()
