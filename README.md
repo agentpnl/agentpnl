@@ -91,6 +91,7 @@ export LANGFUSE_PUBLIC_KEY=pk-...
 export LANGFUSE_SECRET_KEY=sk-...
 agentpnl ingest --source langfuse
 ```
+Works with Langfuse Cloud and self-hosted v4 or later (pass `--langfuse-host` for your own server).
 
 From Helicone:
 ```bash

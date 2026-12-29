@@ -46,6 +46,8 @@ export LANGFUSE_SECRET_KEY=sk-lf-...
 agentpnl ingest --source langfuse
 ```
 
+Works with Langfuse Cloud and self-hosted v4 or later (pass `--langfuse-host` for your own server).
+
 **From a CSV file:**
 
 ```bash
@@ -70,6 +72,8 @@ agentpnl report
 ```
 
 This calculates costs, attributes value, assembles a P&L per agent, and writes `agentpnl_report.html`. Open it in any browser.
+
+If a model has no known price, the report says so and lists it. Add the model's exact id under `model_pricing` in `agentpnl.yaml` and run the report again.
 
 ## Try the demo
 

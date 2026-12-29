@@ -93,6 +93,12 @@
     .kpi-value.negative, .negative { color: #dc2626; }
     th { background: #f5f5f5; color: #666; }
   }
+  .cost-warning {
+    border: 1px solid var(--amber);
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 24px;
+  }
 </style>
 </head>
 <body>
@@ -100,6 +106,14 @@
   <div class="logo">AgentPnL</div>
   <h1>Agent P&amp;L Report</h1>
   <p class="subtitle">{{ portfolio.company }} · {{ report_period | title }} · Generated {{ generated_at }}</p>
+
+  {% if portfolio.unpriced_models %}
+  <p class="cost-warning">
+    <strong>Total cost is understated.</strong> These models have no price, so their runs carry
+    $0 inference cost:
+    {% for model, runs in portfolio.unpriced_models.items() %}{{ model }} ({{ runs | number }} runs){% if not loop.last %}, {% endif %}{% endfor %}.
+  </p>
+  {% endif %}
 
   <!-- Executive Summary KPIs -->
   <div class="kpi-grid">

@@ -11,12 +11,33 @@ Setup:
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 import httpx
 
-from agentpnl.adapters.base import AgentData, BaseAdapter, RunData
+from .base import AdapterError, BaseAdapter, NormalizedAgent, NormalizedRun
+
+QUERY_PATH = "/request/query-clickhouse"
+PAGE_SIZE = 100
+
+
+def _created_at(operator: str, value: datetime) -> dict[str, Any]:
+    timestamp = value.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.%fZ")
+    return {"request_response_rmt": {"request_created_at": {operator: timestamp}}}
+
+
+def _properties(request: dict[str, Any]) -> dict[str, Any]:
+    return request.get("request_properties") or request.get("properties") or {}
+
+
+def _model(request: dict[str, Any]) -> str:
+    return (
+        request.get("model_override")
+        or request.get("response_model")
+        or request.get("request_model")
+        or ""
+    )
 
 
 class HeliconeAdapter(BaseAdapter):
@@ -28,6 +49,8 @@ class HeliconeAdapter(BaseAdapter):
 
     If no agent property is set, runs are grouped by model as a fallback.
     """
+
+    source_platform = "helicone"
 
     BASE_URL = "https://api.helicone.ai/v1"
 
@@ -50,171 +73,128 @@ class HeliconeAdapter(BaseAdapter):
             },
             timeout=30.0,
         )
+        self._all_requests: list[dict[str, Any]] | None = None
 
     def test_connection(self) -> bool:
         """Verify API key works by fetching a single request."""
         try:
-            resp = self.client.post(
-                "/request/query",
-                json={
-                    "limit": 1,
-                    "offset": 0,
-                    "filter": {},
-                },
-            )
-            return resp.status_code == 200
-        except Exception:
+            resp = self.client.post(QUERY_PATH, json={"filter": "all", "limit": 1, "offset": 0})
+            return resp.status_code == 200 and not resp.json().get("error")
+        except (httpx.HTTPError, ValueError):
             return False
 
     def _fetch_requests(
         self,
-        limit: int = 1000,
-        offset: int = 0,
-        start_date: str | None = None,
-        end_date: str | None = None,
+        since: datetime | None = None,
+        until: datetime | None = None,
     ) -> list[dict[str, Any]]:
-        """Fetch request logs from Helicone with pagination."""
-        filter_obj: dict[str, Any] = {}
-        if start_date:
-            filter_obj["request_created_at"] = {
-                "gte": start_date,
+        """Fetch every request log created in [since, until]."""
+        # Oldest first with a fixed end, so requests logged mid-fetch can't shift the pages.
+        filter_obj = _created_at("lte", until or datetime.now(timezone.utc))
+        if since:
+            filter_obj = {
+                "left": _created_at("gte", since),
+                "operator": "and",
+                "right": filter_obj,
             }
-        if end_date:
-            if "request_created_at" not in filter_obj:
-                filter_obj["request_created_at"] = {}
-            filter_obj["request_created_at"]["lte"] = end_date
 
-        all_requests: list[dict[str, Any]] = []
-        current_offset = offset
-
+        requests: list[dict[str, Any]] = []
         while True:
             resp = self.client.post(
-                "/request/query",
+                QUERY_PATH,
                 json={
-                    "limit": min(limit, 100),
-                    "offset": current_offset,
                     "filter": filter_obj,
-                    "sort": {"request_created_at": "desc"},
+                    "sort": {"created_at": "asc"},
+                    "limit": PAGE_SIZE,
+                    "offset": len(requests),
                 },
             )
             resp.raise_for_status()
-            data = resp.json()
+            body = resp.json()
+            if body.get("error"):
+                raise AdapterError(f"Helicone rejected the query: {body['error']}")
 
-            requests = data.get("data", [])
-            if not requests:
-                break
+            page = body.get("data") or []
+            if not page:
+                return requests
+            requests.extend(page)
 
-            all_requests.extend(requests)
-            current_offset += len(requests)
+    def _requests(self) -> list[dict[str, Any]]:
+        """All requests, fetched once so agents and runs come from the same rows."""
+        if self._all_requests is None:
+            self._all_requests = self._fetch_requests()
+        return self._all_requests
 
-            if len(all_requests) >= limit or len(requests) < 100:
-                break
+    def _agent_name(self, request: dict[str, Any]) -> str:
+        """Extract agent name from Helicone properties or fall back to session, then model."""
+        properties = _properties(request)
 
-        return all_requests[:limit]
-
-    def _extract_agent_id(self, request: dict[str, Any]) -> str:
-        """Extract agent identifier from Helicone properties or fall back to model."""
-        properties = request.get("properties", {}) or {}
-
-        # Check for explicit agent property
         agent = properties.get(self.agent_property)
         if agent:
             return str(agent)
 
-        # Check for session-based grouping
         session_id = properties.get("Helicone-Session-Id")
         if session_id:
             return f"session-{session_id}"
 
-        # Fall back to model name as agent grouping
-        model = request.get("model", "unknown")
-        return f"model-{model}"
+        return f"model-{_model(request) or 'unknown'}"
 
-    def _extract_agent_type(self, request: dict[str, Any]) -> str:
-        """Extract agent type from properties or default."""
-        properties = request.get("properties", {}) or {}
-        return str(properties.get(self.agent_type_property, "default"))
-
-    def fetch_agents(self) -> list[AgentData]:
+    def fetch_agents(self) -> list[NormalizedAgent]:
         """Discover unique agents from request properties."""
-        requests = self._fetch_requests(limit=5000)
+        agents: dict[str, NormalizedAgent] = {}
 
-        agents_map: dict[str, dict[str, Any]] = {}
+        for req in self._requests():
+            name = self._agent_name(req)
+            created = req.get("request_created_at") or ""
+            agent_type = _properties(req).get(self.agent_type_property)
+            agent = agents.get(name)
 
-        for req in requests:
-            agent_id = self._extract_agent_id(req)
-            if agent_id not in agents_map:
-                agents_map[agent_id] = {
-                    "agent_id": agent_id,
-                    "agent_name": agent_id,
-                    "agent_type": self._extract_agent_type(req),
-                    "first_seen": req.get("request_created_at", ""),
-                    "last_seen": req.get("request_created_at", ""),
-                }
-            else:
-                # Update last_seen
-                created = req.get("request_created_at", "")
-                if created > agents_map[agent_id]["last_seen"]:
-                    agents_map[agent_id]["last_seen"] = created
-                if created < agents_map[agent_id]["first_seen"]:
-                    agents_map[agent_id]["first_seen"] = created
+            if agent is None:
+                agent = agents[name] = NormalizedAgent(
+                    agent_id=f"helicone:{name}",
+                    agent_name=name,
+                    source_platform="helicone",
+                    first_seen=created,
+                    last_seen=created,
+                )
+            agent.first_seen = min(agent.first_seen, created)
+            agent.last_seen = max(agent.last_seen, created)
+            if agent.agent_type == "default" and agent_type:
+                agent.agent_type = str(agent_type)
 
-        return [
-            AgentData(
-                agent_id=a["agent_id"],
-                agent_name=a["agent_name"],
-                agent_type=a["agent_type"],
-                cost_center="general",
-                source_platform="helicone",
-                first_seen=a["first_seen"],
-                last_seen=a["last_seen"],
-            )
-            for a in agents_map.values()
-        ]
+        return list(agents.values())
 
-    def fetch_runs(self) -> list[RunData]:
+    def fetch_runs(
+        self,
+        since: datetime | None = None,
+        until: datetime | None = None,
+    ) -> list[NormalizedRun]:
         """Convert Helicone request logs into AgentPnL runs."""
-        requests = self._fetch_requests(limit=10000)
+        requests = self._fetch_requests(since, until) if since or until else self._requests()
 
-        runs: list[RunData] = []
-
+        runs: list[NormalizedRun] = []
         for req in requests:
-            request_id = req.get("request_id", "")
-            agent_id = self._extract_agent_id(req)
-
-            # Extract token usage
-            usage = req.get("usage", {}) or {}
-            prompt_tokens = usage.get("prompt_tokens", 0) or 0
-            completion_tokens = usage.get("completion_tokens", 0) or 0
-            total_tokens = usage.get("total_tokens", prompt_tokens + completion_tokens)
-
-            # Determine status
-            status_code = req.get("response_status", 200)
-            status = "success" if 200 <= status_code < 400 else "error"
-            error_type = None
-            if status == "error":
+            status_code = req.get("response_status")
+            if status_code is None:
+                error_type = "no_response"
+            elif 200 <= status_code < 400:
+                error_type = None
+            else:
                 error_type = f"http_{status_code}"
 
-            # Timestamps
-            started_at = req.get("request_created_at", "")
-            ended_at = req.get("response_created_at", started_at)
-
-            # Latency
-            latency_ms = req.get("latency_ms", 0) or req.get("delay_ms", 0) or 0
-
-            runs.append(RunData(
-                run_id=request_id,
-                agent_id=agent_id,
-                started_at=started_at,
-                ended_at=ended_at,
-                status=status,
-                prompt_tokens=prompt_tokens,
-                completion_tokens=completion_tokens,
-                total_tokens=total_tokens,
-                model=req.get("model", "unknown"),
-                latency_ms=int(latency_ms),
+            runs.append(NormalizedRun(
+                run_id=req["request_id"],
+                agent_id=f"helicone:{self._agent_name(req)}",
+                started_at=req.get("request_created_at") or "",
+                ended_at=req.get("response_created_at"),
+                status="error" if error_type else "success",
+                prompt_tokens=req.get("prompt_tokens") or 0,
+                completion_tokens=req.get("completion_tokens") or 0,
+                total_tokens=req.get("total_tokens") or 0,
+                model=_model(req),
+                latency_ms=int(req.get("delay_ms") or 0),
                 error_type=error_type,
-                source_trace_id=request_id,
+                source_trace_id=req["request_id"],
             ))
 
         return runs

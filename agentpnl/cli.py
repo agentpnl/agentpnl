@@ -32,10 +32,13 @@ def cli():
 def ingest(config, db, source, file_path, langfuse_public_key, langfuse_secret_key,
            langfuse_host, helicone_api_key):
     """Ingest agent run data from a source into the local database."""
+    import httpx
+
+    from agentpnl.adapters.base import AdapterError
     from agentpnl.config import load_config
     from agentpnl.models.database import Database
 
-    cfg = load_config(config)
+    load_config(config)
 
     with Database(db) as database:
         if source == "langfuse":
@@ -64,46 +67,56 @@ def ingest(config, db, source, file_path, langfuse_public_key, langfuse_secret_k
         else:
             raise click.ClickException(f"Unknown source: {source}")
 
-        click.echo(f"Testing connection to {source}...")
-        if not adapter.test_connection():
-            raise click.ClickException(f"Could not connect to {source}. Check credentials.")
-        click.echo("✓ Connected")
+        try:
+            _ingest_from(adapter, source, database)
+        except AdapterError as e:
+            raise click.ClickException(str(e))
+        except httpx.HTTPError as e:
+            raise click.ClickException(f"Request to {source} failed: {e}")
+        finally:
+            if hasattr(adapter, "close"):
+                adapter.close()
 
-        click.echo("Fetching agents...")
-        agents = adapter.fetch_agents()
-        for agent in agents:
-            database.insert_agent(
-                agent_id=agent.agent_id,
-                agent_name=agent.agent_name,
-                agent_type=agent.agent_type,
-                cost_center=agent.cost_center,
-                source_platform=agent.source_platform,
-                first_seen=agent.first_seen,
-                last_seen=agent.last_seen,
-            )
-        click.echo(f"✓ {len(agents)} agents")
 
-        click.echo("Fetching runs...")
-        runs = adapter.fetch_runs()
-        for run in runs:
-            database.insert_run(
-                run_id=run.run_id,
-                agent_id=run.agent_id,
-                started_at=run.started_at,
-                ended_at=run.ended_at,
-                status=run.status,
-                prompt_tokens=run.prompt_tokens,
-                completion_tokens=run.completion_tokens,
-                total_tokens=run.total_tokens,
-                model=run.model,
-                latency_ms=run.latency_ms,
-                error_type=run.error_type,
-                source_trace_id=run.source_trace_id,
-            )
-        click.echo(f"✓ {len(runs)} runs ingested")
+def _ingest_from(adapter, source, database):
+    """Copy every agent and run from an adapter into the database."""
+    click.echo(f"Testing connection to {source}...")
+    if not adapter.test_connection():
+        raise click.ClickException(f"Could not connect to {source}. Check credentials.")
+    click.echo("✓ Connected")
 
-        if hasattr(adapter, "close"):
-            adapter.close()
+    click.echo("Fetching agents...")
+    agents = adapter.fetch_agents()
+    for agent in agents:
+        database.insert_agent(
+            agent_id=agent.agent_id,
+            agent_name=agent.agent_name,
+            agent_type=agent.agent_type,
+            cost_center=agent.cost_center,
+            source_platform=agent.source_platform,
+            first_seen=agent.first_seen,
+            last_seen=agent.last_seen,
+        )
+    click.echo(f"✓ {len(agents)} agents")
+
+    click.echo("Fetching runs...")
+    runs = adapter.fetch_runs()
+    for run in runs:
+        database.insert_run(
+            run_id=run.run_id,
+            agent_id=run.agent_id,
+            started_at=run.started_at,
+            ended_at=run.ended_at,
+            status=run.status,
+            prompt_tokens=run.prompt_tokens,
+            completion_tokens=run.completion_tokens,
+            total_tokens=run.total_tokens,
+            model=run.model,
+            latency_ms=run.latency_ms,
+            error_type=run.error_type,
+            source_trace_id=run.source_trace_id,
+        )
+    click.echo(f"✓ {len(runs)} runs ingested")
 
 
 @cli.command()
@@ -114,7 +127,12 @@ def report(config, db, output):
     """Generate a P&L report from ingested data."""
     from agentpnl.config import load_config
     from agentpnl.engine.contribution import build_agent_pnl
-    from agentpnl.engine.cost_calculator import allocate_overhead, calculate_run_costs, persist_costs
+    from agentpnl.engine.cost_calculator import (
+        allocate_overhead,
+        calculate_run_costs,
+        persist_costs,
+        reprice_zero_cost_runs,
+    )
     from agentpnl.engine.outcome_engine import calculate_outcomes, persist_outcomes
     from agentpnl.models.database import Database
     from agentpnl.reports.generator import generate_html_report
@@ -124,10 +142,13 @@ def report(config, db, output):
     with Database(db) as database:
         # Step 1: Calculate costs
         click.echo("Calculating costs...")
+        repriced = reprice_zero_cost_runs(database, cfg)
         costs = calculate_run_costs(database, cfg)
         costs = allocate_overhead(costs, cfg)
         written = persist_costs(database, costs)
         click.echo(f"✓ {written} run costs calculated")
+        if repriced:
+            click.echo(f"✓ {repriced} earlier runs priced that were saved at $0")
 
         # Step 2: Attribute outcomes
         click.echo("Attributing outcomes...")
@@ -151,6 +172,12 @@ def report(config, db, output):
         click.echo(f"  Net:         ${portfolio.net_contribution:,.2f}")
         click.echo(f"  ROI:         {portfolio.portfolio_roi:.1f}%")
         click.echo(f"{'='*50}")
+
+        if portfolio.unpriced_models:
+            click.echo("\n⚠ No price for these models, so total cost is understated:")
+            for model, runs in portfolio.unpriced_models.items():
+                click.echo(f"    {model} ({runs:,} runs counted at $0 inference cost)")
+            click.echo(f"  Add them under model_pricing in {config} and run the report again.")
 
 
 @cli.command()
@@ -220,7 +247,11 @@ def demo(output):
         OverheadConfig,
     )
     from agentpnl.engine.contribution import build_agent_pnl
-    from agentpnl.engine.cost_calculator import allocate_overhead, calculate_run_costs, persist_costs
+    from agentpnl.engine.cost_calculator import (
+        allocate_overhead,
+        calculate_run_costs,
+        persist_costs,
+    )
     from agentpnl.engine.outcome_engine import calculate_outcomes, persist_outcomes
     from agentpnl.models.database import Database
     from agentpnl.reports.generator import generate_html_report

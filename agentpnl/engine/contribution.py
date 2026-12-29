@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from agentpnl.config import AgentPnLConfig
+from agentpnl.engine.cost_calculator import find_unpriced_models
 from agentpnl.models.database import Database
 
 
@@ -61,6 +62,8 @@ class PortfolioPnL:
     company: str = ""
     currency: str = "USD"
     reporting_period: str = "monthly"
+    # Models with token usage but no known price -> run count. Their inference cost is $0.
+    unpriced_models: dict[str, int] = field(default_factory=dict)
 
 
 def build_agent_pnl(db: Database, config: AgentPnLConfig) -> PortfolioPnL:
@@ -146,6 +149,7 @@ def build_agent_pnl(db: Database, config: AgentPnLConfig) -> PortfolioPnL:
         company=config.company,
         currency=config.currency,
         reporting_period=config.reporting_period,
+        unpriced_models=find_unpriced_models(db, config),
     )
 
     return portfolio
