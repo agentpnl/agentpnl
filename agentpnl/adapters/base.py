@@ -7,6 +7,10 @@ from dataclasses import dataclass
 from datetime import datetime
 
 
+class AdapterError(Exception):
+    """A data source answered, but in a way the user has to act on."""
+
+
 @dataclass
 class NormalizedAgent:
     """Standardized agent record from any source."""
